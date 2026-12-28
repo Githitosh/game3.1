@@ -430,7 +430,7 @@ function score(c,dst,t0){const sr=c.sampleRate,r=rng(17),nb=c.createBuffer(1,sr*
   const noise=(t,pk,a,dec,type,f0,f1=f0,q=1)=>{const at=t0+t,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=nb;n.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,at);f.frequency.exponentialRampToValueAtTime(f1,at+a+dec);env(g,at,pk,a,dec);n.connect(f).connect(g).connect(dst);n.start(at,r());n.stop(at+a+dec+.05)};
   const tone=(t,pk,dec,f0,f1=f0,type='sine')=>{const at=t0+t,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dec);env(g,at,pk,.004,dec);o.connect(g).connect(dst);o.start(at);o.stop(at+dec+.05)};
   noise(0,.16,.13,.2,'bandpass',500,1700,.8);noise(1.4,.06,.2,.75,'lowpass',420,300);const h=2.5;
-  FL.forEach(f=>{noise(f-.1,.09,.08,.05,'bandpass',900,2400,.8);noise(f-.01,.5,.006,.13,'highpass',4200,6400,.6);noise(f,.32,.004,.09,'bandpass',1500,700,.9);tone(f,.3,.08,170,80);for(let i=0;i<9;i++)tone(f+.05+r()*.2,.018,.03,2200+r()*2600,1500)});
+  FL.forEach(f=>{noise(f-.1,.09,.08,.05,'bandpass',900,2400,.8);noise(f-.01,.5,.006,.13,'highpass',4200,6400,.6);noise(f,.32,.004,.09,'bandpass',1500,700,.9);tone(f,.3,.08,170,80);});
   [1.36,2.2].forEach(t=>noise(t,.1,.11,.14,'bandpass',420,1500,.9));
   noise(real(1.94),.2,.008,.09,'lowpass',1500,500);noise(real(2),.13,.008,.08,'lowpass',1700,600);noise(real(2.17),.24,.006,.09,'bandpass',1300,420,1.4);tone(real(2.17),.16,.08,300,150);
   [1.24,1.285,1.325].forEach((t,i)=>noise(t,.34-.07*i,.003,.035,'highpass',2600+i*500,4200,.7));
