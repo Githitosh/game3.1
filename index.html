@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>らーめん、着丼まで3.2秒</title>
@@ -416,6 +416,8 @@ function draw(g,W,H,t,s={mo:0,mi:0},o={}){const T=o.idle?0:Math.min(t,DUR),tt=wa
   const nk=o.idle?0:inn(seg(T,0,.28));if(nk<1&&!o.noNoren){g.setTransform(u,0,0,u,0,0);const HH=H/u,base=Math.min(HH*.5/960,1.12);g.fillStyle=`rgba(8,6,10,${.42*(1-nk)})`;g.fillRect(0,0,1080,HH);
     g.save();g.translate(540,-nk*1500);g.scale(1+nk*.9,1+nk*.9);g.translate(-540,0);for(let i=0;i<4;i++){const w=Math.sin(t*1.5+i*.9)*.012+(i<2?1:-1)*nk*.5;g.save();g.translate(i*270+135,70);g.rotate(w);put(g,S.noren[i],0,0,.5,0,1);g.restore()}
     g.fillStyle=lin(g,0,34,0,92,[0,'#e4bd7a'],[.4,'#b9853f'],[1,'#5f3b14']);g.fillRect(-60,40,1200,46);g.restore();g.setTransform(1,0,0,1,0,0)}}
+/* 音の出口。スマホの小さなスピーカーでも聞こえる大きさにそろえる */
+function master(c,dst){const i=c.createGain(),k=c.createDynamicsCompressor(),o=c.createGain();i.gain.value=2.4;k.threshold.value=-26;k.knee.value=12;k.ratio.value=8;k.attack.value=.002;k.release.value=.09;o.gain.value=1.2;i.connect(k);k.connect(o);o.connect(dst);return i}
 /* 効果音。すべてその場で合成する */
 function score(c,dst,t0){const sr=c.sampleRate,r=rng(17),nb=c.createBuffer(1,sr*2,sr),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=r()*2-1;
   const env=(g,at,pk,a,dec)=>{g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(pk,at+a);g.gain.exponentialRampToValueAtTime(0.0001,at+a+dec)};
@@ -428,7 +430,7 @@ function score(c,dst,t0){const sr=c.sampleRate,r=rng(17),nb=c.createBuffer(1,sr*
   [1.24,1.285,1.325].forEach((t,i)=>noise(t,.34-.07*i,.003,.035,'highpass',2600+i*500,4200,.7));
   noise(h,.36,.002,.05,'lowpass',2600,700);tone(h,.75,.2,140,62);tone(h,.09,.3,930);tone(h,.05,.26,1710);tone(h,.03,.2,2690);
   noise(h+.03,.07,.12,.7,'highpass',5200,7200,.5);tone(h+.1,.11,.55,587.3,587.3,'triangle');tone(h+.19,.12,.75,880,880,'triangle')}
-return{init,draw,score,DUR,S,FL,HIT,MENU}})();
+return{init,draw,score,master,DUR,S,FL,HIT,MENU}})();
 
 (()=>{
 const $=q=>document.querySelector(q),B=document.body,cv=$('#cv'),g=cv.getContext('2d',{alpha:false});
@@ -457,15 +459,29 @@ function paint(n,force){if(!force&&(document.hidden||mode!=='play'&&n-last<32||c
   if(mode==='play'&&t>=Film.DUR){mode='end';B.dataset.s='end';count()}
   Film.draw(g,W,H,mode==='idle'?n/1000:Math.max(t,0),cnt,{idle:mode==='idle',inset})}
 function loop(n){paint(n);requestAnimationFrame(loop)}
-function start(){fresh();lock(false);mode='play';B.dataset.s='play';const a=audio();t0=performance.now()+20;if(a)Film.score(ac,a,ac.currentTime+.02);count()}
+let going=false;
+function start(){if(going)return;going=true;wake();whenReady(()=>{going=false;fresh();lock(false);mode='play';B.dataset.s='play';t0=performance.now()+20;count(); // 音が出せるようになってから、映像と同時に始める
+  if(sound&&ac&&out&&ac.state==='running')try{Film.score(ac,out,ac.currentTime+.02)}catch{}})}
 $('#go').onclick=start;$('#again').onclick=start;
 addEventListener('resize',()=>{size();paint(performance.now(),1)});lock(true);size();count();paint(performance.now(),1);requestAnimationFrame(loop);
 
 /* 音 */
-function audio(){if(!sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(out)out.gain.setTargetAtTime(0,ac.currentTime,.02);out=ac.createGain();out.gain.value=.8;const c=ac.createDynamicsCompressor();out.connect(c).connect(ac.destination);return out}catch{return null}}
-function blip(i){if(!sound||!ac||!out)return;const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime,f=392*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,-3,-5][i]/12);o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+.05);q.gain.setValueAtTime(.15,t);q.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(q).connect(out);o.start(t);o.stop(t+.14)}
+/* iPhone は、マナーモードだと合成音を消す。音楽や動画と同じ扱いにして、鳴るようにする */
+let hush=null;function session(on){try{if(navigator.audioSession){navigator.audioSession.type=on?'playback':'auto';return}
+  if(!/iP(hone|ad|od)/.test(navigator.userAgent))return; // 古い iPhone：無音の音声を流しておくと同じ扱いになる
+  if(!hush){const n=4000,b=new Uint8Array(44+n).fill(128),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);hush=new Audio('data:audio/wav;base64,'+btoa(String.fromCharCode(...b)));hush.loop=true}
+  if(on)hush.play().catch(()=>{});else hush.pause()}catch{}}
+/* 押した瞬間に呼ぶ。電話や画面の切り替えで止まった音も作り直す */
+function wake(){if(!sound)return;try{session(true);if(ac&&ac.state!=='running'&&ac.state!=='suspended'){ac.close().catch(()=>{});ac=null}
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});
+  const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,ac.sampleRate);b.connect(ac.destination);b.start(0);
+  if(out)out.gain.setTargetAtTime(0,ac.currentTime,.02);out=Film.master(ac,ac.destination)}catch{out=null}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ac){ac.close().catch(()=>{});ac=out=null;if(hush)hush.pause()}}); // 戻ったときに無音のままにならないよう、次に押したとき作り直す
+const ready=()=>!sound||!ac||ac.state==='running'&&ac.currentTime>0;
+function whenReady(f){const t=performance.now();(function w(){if(ready()||performance.now()-t>700)f();else setTimeout(w,16)})()}
+function blip(i){if(!sound||!ac||!out)return;if(ac.state!=='running'){ac.resume().catch(()=>{});return}const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime,f=392*Math.pow(2,[0,2,4,7,9,12,14,16,19,21,-3,-5][i]/12);o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.35,t+.05);q.gain.setValueAtTime(.15,t);q.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(q).connect(out);o.start(t);o.stop(t+.14)}
 const snd=()=>{$('#snd').setAttribute('aria-pressed',sound);$('#snd').setAttribute('aria-label',sound?'音を消す':'音を出す')};snd();
-$('#snd').onclick=()=>{sound=!sound;store.set('sound',sound);snd();if(!sound){if(out&&ac)out.gain.setTargetAtTime(0,ac.currentTime,.02)}else if(mode!=='idle')audio()};
+$('#snd').onclick=()=>{sound=!sound;store.set('sound',sound);snd();if(sound){wake();whenReady(()=>blip(4))}else{if(out&&ac)out.gain.setTargetAtTime(0,ac.currentTime,.02);session(false)}};
 })();
 
 </script>
