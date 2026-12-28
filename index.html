@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .tile{position:relative;background:#fff8ec;border-radius:7px;height:64px;padding:3px 2px 0;font:700 12.5px/1.2 var(--gt);white-space:nowrap;box-shadow:0 3px 0 #b99a72;display:flex;flex-direction:column;align-items:center}
 .tile canvas{width:62px;height:40px;margin-bottom:1px;pointer-events:none}
 .tile:active{transform:translateY(2px);box-shadow:0 1px 0 #b99a72}
+.tile:disabled{background:#cfc1ae;color:#5a493c;box-shadow:0 1px 0 #8d7657;transform:translateY(2px);cursor:default}.tile:disabled canvas{opacity:.55}
 .tile b{position:absolute;top:-6px;right:-4px;min-width:25px;height:25px;border-radius:13px;padding:0 6px;background:var(--red);color:#fff;font:700 16px/25px var(--num);text-align:center}
 .hit canvas{animation:hit .16s}@keyframes hit{40%{transform:scale(1.22) rotate(-5deg)}}
 .main{display:block;width:100%;margin-top:12px;border-radius:5px;background:var(--red);color:#fff;font:700 20px/1 var(--min);height:54px;box-shadow:0 4px 0 #7d150c;letter-spacing:.05em}
@@ -433,6 +434,8 @@ const $=q=>document.querySelector(q),B=document.body,cv=$('#cv'),g=cv.getContext
 const store={get(k,d){try{const v=localStorage.getItem('game3.1:'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{v==null?localStorage.removeItem('game3.1:'+k):localStorage.setItem('game3.1:'+k,JSON.stringify(v))}catch{}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='idle',t0=0,cnt,W=0,H=0,D=1,inset=0,last=0,ac=null,out=null,sound=store.get('sound',true);
+const SERVED=2.5; // 丼が置かれる時刻（秒）。ここで注文を締め切る
+let closed=false;const lock=v=>{closed=v;for(const k in tiles)tiles[k].b.disabled=v};
 const fresh=()=>cnt={mo:0,mi:0,at:[[],[]],ex:[],n:{}};fresh();
 Film.init(1.2);
 
@@ -441,18 +444,19 @@ const tiles={};for(const [k,name] of Film.MENU){const b=document.createElement('
   const z=Math.min(168/s.w,108/s.h)*(k==='nori'?1:1.12);q.imageSmoothingQuality='high';q.drawImage(s.c,84-s.w*z/2,54-s.h*z/2,s.w*z,s.h*z);n.hidden=true;b.append(c,name,n);b.setAttribute('aria-label',name);
   b.addEventListener('pointerdown',e=>{e.preventDefault();press(k)});b.addEventListener('click',e=>{if(e.detail===0)press(k)});$('#tray').append(b);tiles[k]={b,n}}
 function count(){let all=0;for(const k in tiles){const v=cnt.n[k]||0,{b,n}=tiles[k];all+=v;n.hidden=!v;n.textContent=v;b.setAttribute('aria-label',`${b.childNodes[1].textContent}${v?` ${v}個`:''}`)}
-  $('#line').textContent=mode==='end'&&!all?'具材を押すと、まだのせられます':all?`トッピング ${all}個`:'具材を押してのせる'}
-function press(k){if(mode==='idle')start();const T=(performance.now()-t0)/1000;cnt.n[k]=(cnt.n[k]||0)+1;
+  $('#line').textContent=all||closed?`トッピング ${all}個`:'具材を押してのせる'}
+function press(k){if(closed)return;if(mode==='idle')start();const T=(performance.now()-t0)/1000;if(T>=SERVED)return;cnt.n[k]=(cnt.n[k]||0)+1;
   if(k==='moya'||k==='miso'){cnt[k==='moya'?'mo':'mi']++;cnt.at[k==='moya'?0:1].push(Math.max(T,0))}else cnt.ex.push({k,T});
   const e=tiles[k].b;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');blip(Object.keys(tiles).indexOf(k));if(navigator.vibrate)navigator.vibrate(8);count()}
 
 /* 映像 */
 function size(){const b=$('#stage').getBoundingClientRect();D=Math.min(devicePixelRatio||1,2.5);W=Math.round(b.width*D);H=Math.round(b.height*D);inset=Math.round(($('#hud').offsetHeight-34)*D);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}
 function paint(n,force){if(!force&&(document.hidden||mode!=='play'&&n-last<32||calm&&mode==='idle'))return;last=n;const t=(n-t0)/1000;
+  if(mode==='play'&&!closed&&t>=SERVED){lock(true);count()}
   if(mode==='play'&&t>=Film.DUR){mode='end';B.dataset.s='end';count()}
   Film.draw(g,W,H,mode==='idle'?n/1000:Math.max(t,0),cnt,{idle:mode==='idle',inset})}
 function loop(n){paint(n);requestAnimationFrame(loop)}
-function start(){fresh();mode='play';B.dataset.s='play';const a=audio();t0=performance.now()+20;if(a)Film.score(ac,a,ac.currentTime+.02);count()}
+function start(){fresh();lock(false);mode='play';B.dataset.s='play';const a=audio();t0=performance.now()+20;if(a)Film.score(ac,a,ac.currentTime+.02);count()}
 $('#go').onclick=start;$('#again').onclick=start;
 addEventListener('resize',()=>{size();paint(performance.now(),1)});size();count();paint(performance.now(),1);requestAnimationFrame(loop);
 
