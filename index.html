@@ -434,7 +434,7 @@ const $=q=>document.querySelector(q),B=document.body,cv=$('#cv'),g=cv.getContext
 const store={get(k,d){try{const v=localStorage.getItem('game3.1:'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{v==null?localStorage.removeItem('game3.1:'+k):localStorage.setItem('game3.1:'+k,JSON.stringify(v))}catch{}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='idle',t0=0,cnt,W=0,H=0,D=1,inset=0,last=0,ac=null,out=null,sound=store.get('sound',true);
-const SERVED=2.5; // 丼が置かれる時刻（秒）。ここで注文を締め切る
+const SERVED=2.5; // 丼が置かれる時刻（秒）。注文できるのは、のれんをくぐってからここまで
 let closed=false;const lock=v=>{closed=v;for(const k in tiles)tiles[k].b.disabled=v};
 const fresh=()=>cnt={mo:0,mi:0,at:[[],[]],ex:[],n:{}};fresh();
 Film.init(1.2);
@@ -444,8 +444,8 @@ const tiles={};for(const [k,name] of Film.MENU){const b=document.createElement('
   const z=Math.min(168/s.w,108/s.h)*(k==='nori'?1:1.12);q.imageSmoothingQuality='high';q.drawImage(s.c,84-s.w*z/2,54-s.h*z/2,s.w*z,s.h*z);n.hidden=true;b.append(c,name,n);b.setAttribute('aria-label',name);
   b.addEventListener('pointerdown',e=>{e.preventDefault();press(k)});b.addEventListener('click',e=>{if(e.detail===0)press(k)});$('#tray').append(b);tiles[k]={b,n}}
 function count(){let all=0;for(const k in tiles){const v=cnt.n[k]||0,{b,n}=tiles[k];all+=v;n.hidden=!v;n.textContent=v;b.setAttribute('aria-label',`${b.childNodes[1].textContent}${v?` ${v}個`:''}`)}
-  $('#line').textContent=all||closed?`トッピング ${all}個`:'具材を押してのせる'}
-function press(k){if(closed)return;if(mode==='idle')start();const T=(performance.now()-t0)/1000;if(T>=SERVED)return;cnt.n[k]=(cnt.n[k]||0)+1;
+  $('#line').textContent=mode==='idle'?'のれんをくぐったら、具材を押す':all||closed?`トッピング ${all}個`:'具材を押してのせる'}
+function press(k){if(closed||mode==='idle')return;const T=(performance.now()-t0)/1000;if(T>=SERVED)return;cnt.n[k]=(cnt.n[k]||0)+1;
   if(k==='moya'||k==='miso'){cnt[k==='moya'?'mo':'mi']++;cnt.at[k==='moya'?0:1].push(Math.max(T,0))}else cnt.ex.push({k,T});
   const e=tiles[k].b;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');blip(Object.keys(tiles).indexOf(k));if(navigator.vibrate)navigator.vibrate(8);count()}
 
@@ -458,7 +458,7 @@ function paint(n,force){if(!force&&(document.hidden||mode!=='play'&&n-last<32||c
 function loop(n){paint(n);requestAnimationFrame(loop)}
 function start(){fresh();lock(false);mode='play';B.dataset.s='play';const a=audio();t0=performance.now()+20;if(a)Film.score(ac,a,ac.currentTime+.02);count()}
 $('#go').onclick=start;$('#again').onclick=start;
-addEventListener('resize',()=>{size();paint(performance.now(),1)});size();count();paint(performance.now(),1);requestAnimationFrame(loop);
+addEventListener('resize',()=>{size();paint(performance.now(),1)});lock(true);size();count();paint(performance.now(),1);requestAnimationFrame(loop);
 
 /* 音 */
 function audio(){if(!sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(out)out.gain.setTargetAtTime(0,ac.currentTime,.02);out=ac.createGain();out.gain.value=.8;const c=ac.createDynamicsCompressor();out.connect(c).connect(ac.destination);return out}catch{return null}}
