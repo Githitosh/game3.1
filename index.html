@@ -421,9 +421,9 @@ function master(c,dst){const i=c.createGain(),k=c.createDynamicsCompressor(),o=c
 /* 小さめの太鼓の「トン」。皮の響き＋胴の倍音＋ばちの当たる音。p は大きさの違い（1 が基準） */
 let hit=null;
 function drum(c,dst,t,p=1){if(!hit||hit.sampleRate!==c.sampleRate){hit=c.createBuffer(1,c.sampleRate*.12|0,c.sampleRate);const d=hit.getChannelData(0),r=rng(5);for(let i=0;i<d.length;i++)d[i]=r()*2-1}
-  const f=205*p,m=(k,drop,pk,dec,type='sine')=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f*k*drop,t);o.frequency.exponentialRampToValueAtTime(f*k,t+.045);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pk,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+dec);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dec+.02)};
-  m(1,1.4,.4,.2);m(1.59,1.25,.16,.13);m(2.14,1.2,.09,.09);
-  const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=hit;b.type='bandpass';b.frequency.setValueAtTime(1300*p,t);b.frequency.exponentialRampToValueAtTime(500*p,t+.04);b.Q.value=.7;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(b);b.connect(g);g.connect(dst);n.start(t);n.stop(t+.07)}
+  const f=160*p,m=(k,drop,pk,dec,type='sine')=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f*k*drop,t);o.frequency.exponentialRampToValueAtTime(f*k,t+.045);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pk,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+dec);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dec+.02)};
+  m(1,1.4,.44,.21);m(1.59,1.25,.16,.13);m(2.14,1.2,.09,.09);
+  const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=hit;b.type='bandpass';b.frequency.setValueAtTime(1050*p,t);b.frequency.exponentialRampToValueAtTime(400*p,t+.04);b.Q.value=.7;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(b);b.connect(g);g.connect(dst);n.start(t);n.stop(t+.07)}
 /* 効果音。すべてその場で合成する */
 function score(c,dst,t0){const sr=c.sampleRate,r=rng(17),nb=c.createBuffer(1,sr*2,sr),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=r()*2-1;
   const env=(g,at,pk,a,dec)=>{g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(pk,at+a);g.gain.exponentialRampToValueAtTime(0.0001,at+a+dec)};
