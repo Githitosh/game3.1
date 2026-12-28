@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #snd{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;background:rgba(18,10,8,.5);color:#fff;display:grid;place-items:center}
 #snd svg{width:22px;height:22px}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #hud{position:absolute;inset:auto 0 0;padding:44px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(24,8,2,.78) 52px)}
-#line{color:#fff3e0;font:700 16px/1.4 var(--min);text-align:center;margin-bottom:8px;text-shadow:0 1px 5px rgba(20,6,0,.9)}
+#line{color:#fff3e0;font:700 16px/1.4 var(--min);text-align:center;min-height:1.4em;margin-bottom:8px;text-shadow:0 1px 5px rgba(20,6,0,.9)}
 #tray{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .tile{position:relative;background:#fff8ec;border-radius:7px;height:64px;padding:3px 2px 0;font:700 12.5px/1.2 var(--gt);white-space:nowrap;box-shadow:0 3px 0 #b99a72;display:flex;flex-direction:column;align-items:center}
 .tile canvas{width:62px;height:40px;margin-bottom:1px;pointer-events:none}
@@ -444,7 +444,7 @@ const tiles={};for(const [k,name] of Film.MENU){const b=document.createElement('
   const z=Math.min(168/s.w,108/s.h)*(k==='nori'?1:1.12);q.imageSmoothingQuality='high';q.drawImage(s.c,84-s.w*z/2,54-s.h*z/2,s.w*z,s.h*z);n.hidden=true;b.append(c,name,n);b.setAttribute('aria-label',name);
   b.addEventListener('pointerdown',e=>{e.preventDefault();press(k)});b.addEventListener('click',e=>{if(e.detail===0)press(k)});$('#tray').append(b);tiles[k]={b,n}}
 function count(){let all=0;for(const k in tiles){const v=cnt.n[k]||0,{b,n}=tiles[k];all+=v;n.hidden=!v;n.textContent=v;b.setAttribute('aria-label',`${b.childNodes[1].textContent}${v?` ${v}個`:''}`)}
-  $('#line').textContent=mode==='idle'?'のれんをくぐったら、具材を押す':all||closed?`トッピング ${all}個`:'具材を押してのせる'}
+  $('#line').textContent=mode==='idle'?'':`トッピング ${all}個`}
 function press(k){if(closed||mode==='idle')return;const T=(performance.now()-t0)/1000;if(T>=SERVED)return;cnt.n[k]=(cnt.n[k]||0)+1;
   if(k==='moya'||k==='miso'){cnt[k==='moya'?'mo':'mi']++;cnt.at[k==='moya'?0:1].push(Math.max(T,0))}else cnt.ex.push({k,T});
   const e=tiles[k].b;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');blip(Object.keys(tiles).indexOf(k));if(navigator.vibrate)navigator.vibrate(8);count()}
