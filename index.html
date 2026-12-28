@@ -24,7 +24,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 #snd{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;background:rgba(18,10,8,.5);color:#fff;display:grid;place-items:center}
 #snd svg{width:22px;height:22px}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #hud{position:absolute;inset:auto 0 0;padding:44px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(24,8,2,.78) 52px)}
-#line{color:#fff3e0;font:700 16px/1.4 var(--min);text-align:center;min-height:1.4em;margin-bottom:8px;text-shadow:0 1px 5px rgba(20,6,0,.9)}
+#line{color:#fff3e0;font:700 15px/28px var(--min);display:flex;justify-content:center;gap:4px 18px;white-space:nowrap;min-height:28px;margin-bottom:8px;text-shadow:0 1px 5px rgba(20,6,0,.9)}
+#line i{font:700 23px/28px var(--num);margin:0 1px 0 2px;color:#ffd98a}
 #tray{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .tile{position:relative;background:#fff8ec;border-radius:7px;height:64px;padding:3px 2px 0;font:700 12.5px/1.2 var(--gt);white-space:nowrap;box-shadow:0 3px 0 #b99a72;display:flex;flex-direction:column;align-items:center}
 .tile canvas{width:62px;height:40px;margin-bottom:1px;pointer-events:none}
@@ -35,7 +36,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .main{display:block;width:100%;margin-top:12px;border-radius:5px;background:var(--red);color:#fff;font:700 20px/1 var(--min);height:54px;box-shadow:0 4px 0 #7d150c;letter-spacing:.05em}
 .main:active{transform:translateY(3px);box-shadow:0 1px 0 #7d150c}
 #again{display:none}[data-s=end] #again{display:block}[data-s=end] #go{display:none}[data-s=play] #go{visibility:hidden}
-@media (max-width:350px){.tile{height:58px;font-size:11px}.tile canvas{width:54px;height:35px}.main{height:48px;font-size:18px}#tray{gap:6px}}
+@media (max-width:350px){#line{font-size:13px;gap:4px 10px}#line i{font-size:20px}.tile{height:58px;font-size:11px}.tile canvas{width:54px;height:35px}.main{height:48px;font-size:18px}#tray{gap:6px}}
 @media (max-height:600px){.tile{height:52px}.tile canvas{height:30px;width:47px}.main{height:44px;margin-top:9px}#hud{padding-bottom:10px}}
 @media (prefers-reduced-motion:reduce){.hit canvas{animation:none}}
 </style>
@@ -46,7 +47,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
   <button id="snd" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on"><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></g><g class="off"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>
   <div id="hud">
     <p id="line" role="status"></p>
-    <div id="tray" role="group" aria-label="トッピング"></div>
+    <div id="tray" role="group" aria-label="具材"></div>
     <button id="go" class="main" type="button">のれんをくぐる</button>
     <button id="again" class="main" type="button">もう一杯</button>
   </div>
@@ -136,7 +137,7 @@ function tray(){const T={};
   T.kiku=mk(230,170,g=>{const r=rng(33);el(g,115,110,88,36);g.fillStyle='rgba(30,12,0,.35)';g.fill();for(let i=0;i<30;i++){const k=i/30,x=115+(r()-.5)*120*(1-k*.4),y=108-k*46+(r()-.5)*24,L=30+r()*26,a=(r()-.5)*2.8;const p=()=>{g.beginPath();g.moveTo(x-Math.cos(a)*L,y-Math.sin(a)*L*.6);g.quadraticCurveTo(x+(r()-.5)*0+Math.sin(a)*16,y-14,x+Math.cos(a)*L,y+Math.sin(a)*L*.6)};p();g.lineWidth=13;g.strokeStyle='#120b08';g.stroke();p();g.lineWidth=8.5;g.strokeStyle=i%3?'#3a2620':'#4b332a';g.stroke();g.save();g.translate(0,-2.4);p();g.lineWidth=2;g.strokeStyle='rgba(224,190,170,.55)';g.stroke();g.restore()}});
   T.moya=S.cl[1];T.miso=S.mi[0];return T}
 /* 具材の名前。順番はボタンの並び。r はごはんにのる */
-const MENU=[['egg','味玉'],['cha','チャーシュー'],['nori','のり'],['negi','ねぎ'],['menma','メンマ'],['naru','なると'],['corn','コーン'],['butter','バター'],['horen','ほうれん草'],['kiku','きくらげ'],['moya','辛もやし','r'],['miso','辛味噌','r']];
+const MENU=[['egg','味玉'],['cha','チャーシュー'],['nori','のり'],['negi','ねぎ'],['menma','メンマ'],['naru','なると'],['corn','コーン'],['butter','バター'],['horen','ほうれん草'],['kiku','きくらげ'],['moya','辛もやし','r'],['miso','辛みそ','r']];
 const ARRIVE=2.38;
 /* 頼んだ具材をラーメンに積む。丼の中心が (0,0) */
 function extras(g,t,ex){const nor=[],oth=[];for(const e of ex)(e.k==='nori'?nor:oth).push(e);
@@ -443,8 +444,8 @@ Film.init(1.2);
 const tiles={};for(const [k,name] of Film.MENU){const b=document.createElement('button'),c=document.createElement('canvas'),q=c.getContext('2d'),s=Film.S.tray[k],n=document.createElement('b');b.type='button';b.className='tile';c.width=168;c.height=108;
   const z=Math.min(168/s.w,108/s.h)*(k==='nori'?1:1.12);q.imageSmoothingQuality='high';q.drawImage(s.c,84-s.w*z/2,54-s.h*z/2,s.w*z,s.h*z);n.hidden=true;b.append(c,name,n);b.setAttribute('aria-label',name);
   b.addEventListener('pointerdown',e=>{e.preventDefault();press(k)});b.addEventListener('click',e=>{if(e.detail===0)press(k)});$('#tray').append(b);tiles[k]={b,n}}
-function count(){let all=0;for(const k in tiles){const v=cnt.n[k]||0,{b,n}=tiles[k];all+=v;n.hidden=!v;n.textContent=v;b.setAttribute('aria-label',`${b.childNodes[1].textContent}${v?` ${v}個`:''}`)}
-  $('#line').textContent=mode==='idle'?'':`トッピング ${all}個`}
+function count(){const sum=[['トッピング',0],['辛もやし',cnt.n.moya||0],['辛みそ',cnt.n.miso||0]];for(const k in tiles){const v=cnt.n[k]||0,{b,n}=tiles[k];if(k!=='moya'&&k!=='miso')sum[0][1]+=v;n.hidden=!v;n.textContent=v;b.setAttribute('aria-label',`${b.childNodes[1].textContent}${v?` ${v}個`:''}`)}
+  $('#line').replaceChildren(...(mode==='idle'?[]:sum.map(([a,v])=>{const s=document.createElement('span'),i=document.createElement('i');i.textContent=v;s.append(a+' ',i,'個');return s})))}
 function press(k){if(closed||mode==='idle')return;const T=(performance.now()-t0)/1000;if(T>=SERVED)return;cnt.n[k]=(cnt.n[k]||0)+1;
   if(k==='moya'||k==='miso'){cnt[k==='moya'?'mo':'mi']++;cnt.at[k==='moya'?0:1].push(Math.max(T,0))}else cnt.ex.push({k,T});
   const e=tiles[k].b;e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');blip(Object.keys(tiles).indexOf(k));if(navigator.vibrate)navigator.vibrate(8);count()}
