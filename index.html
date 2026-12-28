@@ -434,8 +434,7 @@ function score(c,dst,t0){const sr=c.sampleRate,r=rng(17),nb=c.createBuffer(1,sr*
   [1.36,2.2].forEach(t=>noise(t,.1,.11,.14,'bandpass',420,1500,.9));
   noise(real(1.94),.2,.008,.09,'lowpass',1500,500);noise(real(2),.13,.008,.08,'lowpass',1700,600);noise(real(2.17),.24,.006,.09,'bandpass',1300,420,1.4);tone(real(2.17),.16,.08,300,150);
   [1.24,1.285,1.325].forEach((t,i)=>noise(t,.34-.07*i,.003,.035,'highpass',2600+i*500,4200,.7));
-  noise(h,.36,.002,.05,'lowpass',2600,700);tone(h,.75,.2,140,62);tone(h,.09,.3,930);tone(h,.05,.26,1710);tone(h,.03,.2,2690);
-  noise(h+.03,.07,.12,.7,'highpass',5200,7200,.5)}
+  noise(h,.36,.002,.05,'lowpass',2600,700);tone(h,.75,.2,140,62);}
 return{init,draw,score,master,drum,DUR,S,FL,HIT,MENU}})();
 
 (()=>{
